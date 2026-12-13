@@ -21,7 +21,8 @@ npm run dev      # Vite prints the local address (port 5174)
 | Calendar | `#/calendar/month`, `/week`, `/day`, plus an optional date such as `/2026-12-16` |
 | iCal subscriptions | `#/subscriptions` |
 | Expenses | `#/expenses` |
-| Cycle tracking | `#/personal` (neutral on purpose) |
+| Personal records (list of trackers) | `#/personal` (neutral on purpose) |
+| One tracker | `#/personal/t1a2b` (mock tracker; archived example `#/personal/t7k9m`) |
 | Settings | `#/settings` |
 
 Good to know while clicking:
@@ -46,6 +47,10 @@ Good to know when it runs from a `file://` address:
 - Screens can be opened directly by adding the address to the end, for example `index.html#/calendar/week`.
 - The sample invite link points to a fake `calendar.example.com` address and opens nothing. It is only an example.
 - Browsers block module scripts on `file://`, so this build uses one classic script. `scripts/postbuild.mjs` fixes the tags in `index.html` and stops the build if they are not what it expects. Running `vite build` alone skips that step and gives a blank page.
+
+## Personal records as trackers
+
+`#/personal` lists several trackers, each with its own name, icon and privacy settings, and an archived section. Only the cycle kind can be created now; medication and fitness are shown as "coming soon". Each tracker can be renamed, archived or deleted (deleting also deletes its entries, and the dialog says so). The data model and the shared-versus-separate tables discussion are in [docs/data-model.md](./docs/data-model.md).
 
 ## Design choices
 

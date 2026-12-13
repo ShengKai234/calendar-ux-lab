@@ -2,8 +2,8 @@ import { useMemo, useState, type CSSProperties } from 'react'
 import { t } from '../i18n/index.ts'
 import { addDays, isDate, minutesOf, monthGrid, monthKey, parts, shiftMonth, weekDays } from '../lib/dates.ts'
 import { isRecordedDay } from '../lib/cycle.ts'
+import { activeTrackers, cycleRecords, previewName, trackerRoute, type Tracker } from '../lib/trackers.ts'
 import { packColumns } from '../lib/layout.ts'
-import { previewLabel } from '../lib/privacy.ts'
 import { NOW, TODAY, type CalEvent, type Color } from '../mock/data.ts'
 import { go, useIsMobile } from '../state/router.ts'
 import { useStore } from '../state/store.tsx'
@@ -17,11 +17,12 @@ const VIEWS: View[] = ['month', 'week', 'day']
 const path = (v: View, d: string) => `calendar/${v}/${d}`
 const fullDate = (d: string) => t.date.full(d, parts(d).dow)
 
-interface DayData { events: (CalEvent & { color: Color; source: string })[]; expenses: number; amount: number; personal: boolean }
+interface DayData { events: (CalEvent & { color: Color; source: string })[]; expenses: number; amount: number; personal: Tracker[] }
 
 function useDays() {
   const { state } = useStore()
   return useMemo(() => {
+    const marked = activeTrackers(state).filter((x) => x.privacy.showOnCalendar).map((x) => ({ tracker: x, records: cycleRecords(state, x.id) }))
     const sources = new Map(state.subscriptions.filter((s) => s.visible).map((s) => [s.id, s]))
     return (day: string): DayData => {
       const spent = state.expensesVisible ? state.expenses.filter((x) => x.date === day) : []
@@ -32,7 +33,7 @@ function useDays() {
           .sort((a, b) => Number(!!b.allDay) - Number(!!a.allDay) || a.start.localeCompare(b.start)),
         expenses: spent.length,
         amount: spent.reduce((n, x) => n + x.amount, 0),
-        personal: state.personal.showOnCalendar && isRecordedDay(state.cycles, day, TODAY),
+        personal: marked.filter((m) => isRecordedDay(m.records, day, TODAY)).map((m) => m.tracker),
       }
     }
   }, [state])
@@ -63,8 +64,7 @@ function EventButton({ e, className, style, onOpen, detail, hideTitle }: {
 /** The user's own records on a day. Neutral name and icon only; amounts are opt-in. */
 function Marks({ day, data, compact }: { day: string; data: DayData; compact?: boolean }) {
   const { state } = useStore()
-  if (!data.expenses && !data.personal) return null
-  const label = previewLabel(state.personal, t.cycle.neutralName)
+  if (!data.expenses && !data.personal.length) return null
   const money = t.expenses.money(data.amount)
   const showAmount = state.amountsOnCalendar && !state.hideAmounts
   const spent = showAmount ? t.calendar.expenseWithAmount(data.expenses, money) : t.calendar.expenseCount(data.expenses)
@@ -72,8 +72,13 @@ function Marks({ day, data, compact }: { day: string; data: DayData; compact?: b
     <div className={compact ? 'marks compact' : 'marks'}>
       {data.expenses > 0 && <a href="#/expenses" aria-label={`${t.date.md(day)} ${spent}`} title={spent}>
         <Icon name="wallet" size={14} /><span>{compact ? (showAmount ? money : data.expenses) : spent}</span></a>}
-      {data.personal && <a href="#/personal" aria-label={`${t.date.md(day)} ${label}`} title={label}>
-        <Icon name={state.personal.icon} size={14} />{!compact && <span>{label}</span>}</a>}
+      {data.personal.map((tr) => {
+        const label = previewName(tr, t.cycle.neutralName)
+        return (
+          <a key={tr.id} href={trackerRoute(tr.id)} aria-label={`${t.date.md(day)} ${label}`} title={label}>
+            <Icon name={tr.icon} size={14} />{!compact && <span>{label}</span>}</a>
+        )
+      })}
     </div>
   )
 }
@@ -118,7 +123,6 @@ function Agenda({ day, data, onOpen }: { day: string; data: DayData; onOpen: (e:
 }
 
 function MonthMobile({ date, dayData, onOpen }: ViewProps) {
-  const { state } = useStore()
   return (
     <>
       <div className="month-m">
@@ -127,7 +131,7 @@ function MonthMobile({ date, dayData, onOpen }: ViewProps) {
           const data = dayData(day)
           const label = [fullDate(day), ...data.events.map((e) => e.title),
             data.expenses ? t.calendar.expenseCount(data.expenses) : '',
-            data.personal ? previewLabel(state.personal, t.cycle.neutralName) : ''].filter(Boolean).join(t.common.listSep)
+            ...data.personal.map((tr) => previewName(tr, t.cycle.neutralName))].filter(Boolean).join(t.common.listSep)
           return (
             <button key={day} type="button" aria-label={label} aria-pressed={day === date} onClick={() => go(path('month', day))}
               className={`cell-m ${dayTone(day)}${monthKey(day) === monthKey(date) ? '' : ' out'}${day === TODAY ? ' today' : ''}`}>
@@ -135,7 +139,7 @@ function MonthMobile({ date, dayData, onOpen }: ViewProps) {
               <span className="dots">{data.events.slice(0, 3).map((e) => <i key={e.id} className={`dot c-${e.color}`} />)}</span>
               <span className="mini">
                 {data.expenses > 0 && <Icon name="wallet" size={11} />}
-                {data.personal && <Icon name={state.personal.icon} size={11} />}
+                {data.personal.map((tr) => <Icon key={tr.id} name={tr.icon} size={11} />)}
               </span>
             </button>
           )
@@ -227,7 +231,7 @@ function Day({ date, dayData, onOpen }: ViewProps) {
   return (
     <div className="day">
       <Sheet date={date}>
-        {(allDay.length > 0 || data.expenses > 0 || data.personal) && (
+        {(allDay.length > 0 || data.expenses > 0 || data.personal.length > 0) && (
           <div className="sheet-notes">
             {allDay.map((e) => <EventButton key={e.id} e={e} className="line" onOpen={onOpen} detail />)}
             <Marks day={date} data={data} />

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { t } from '../i18n/index.ts'
 import { addDays } from '../lib/dates.ts'
-import { previewLabel } from '../lib/privacy.ts'
 import { INVITE_LINK, TODAY, type Invite } from '../mock/data.ts'
 import { go } from '../state/router.ts'
 import { newId, useStore } from '../state/store.tsx'
@@ -9,12 +8,12 @@ import { Confirm, Dialog, Field, ReauthForm } from '../components/ui.tsx'
 import { Icon } from '../components/Icon.tsx'
 
 function ExportData() {
-  const { state, notify } = useStore()
+  const { notify } = useStore()
   const [include, setInclude] = useState({ events: true, expenses: true, personal: true })
   const [format, setFormat] = useState<'json' | 'csv'>('json')
   const [open, setOpen] = useState(false)
   const none = !Object.values(include).some(Boolean)
-  const labels = { events: t.settings.exportEvents, expenses: t.nav.expenses, personal: previewLabel(state.personal, t.cycle.neutralName) }
+  const labels = { events: t.settings.exportEvents, expenses: t.nav.expenses, personal: t.trackers.home }
   return (
     <section className="paper">
       <h2>{t.settings.export}</h2>

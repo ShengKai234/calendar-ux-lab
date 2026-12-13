@@ -1,5 +1,5 @@
 // Invented sample data only. Nothing here describes a real person, event or expense.
-import type { CycleRecord } from '../lib/cycle.ts'
+import type { Tracker, TrackerEntry } from '../lib/trackers.ts'
 
 export const TODAY = '2026-12-13'
 export const NOW = '2026-12-13T15:20'
@@ -67,12 +67,21 @@ export const expenses: Expense[] = ([
   ['2026-11-15', 800, '學習', '範例課程'], ['2026-11-06', 300, '日用品', ''], ['2026-11-03', 90, '交通', ''],
 ] as const).map(([d, a, c, n], i) => expense(d, a, c, n, i))
 
-export const cycles: CycleRecord[] = [
-  { id: 'c1', start: '2026-12-10', end: null },
-  { id: 'c2', start: '2026-11-12', end: '2026-11-16', level: 'medium' },
-  { id: 'c3', start: '2026-10-14', end: '2026-10-18' },
-  { id: 'c4', start: '2026-09-17', end: '2026-09-20', signs: ['疲倦'] },
-  { id: 'c5', start: '2026-08-20', end: '2026-08-24' },
+const cyclePrivacy = { discreetLabel: '', showOnCalendar: true, reauthOnOpen: false }
+export const trackers: Tracker[] = [
+  { id: 't1a2b', kind: 'cycle', name: '經期', icon: 'leaf', privacy: cyclePrivacy, archived: false, showEstimate: true },
+  { id: 't7k9m', kind: 'cycle', name: '經期（舊）', icon: 'ring', privacy: { ...cyclePrivacy, showOnCalendar: false }, archived: true, showEstimate: true },
+]
+const cycleEntry = (id: string, trackerId: string, start: string, end?: string, extra: { level?: 'light' | 'medium' | 'heavy'; signs?: string[] } = {}): TrackerEntry =>
+  ({ id, trackerId, start, end, payload: { kind: 'cycle', level: extra.level, signs: extra.signs ?? [] } })
+export const trackerEntries: TrackerEntry[] = [
+  cycleEntry('c1', 't1a2b', '2026-12-10'),
+  cycleEntry('c2', 't1a2b', '2026-11-12', '2026-11-16', { level: 'medium' }),
+  cycleEntry('c3', 't1a2b', '2026-10-14', '2026-10-18'),
+  cycleEntry('c4', 't1a2b', '2026-09-17', '2026-09-20', { signs: ['疲倦'] }),
+  cycleEntry('c5', 't1a2b', '2026-08-20', '2026-08-24'),
+  cycleEntry('o1', 't7k9m', '2026-06-03', '2026-06-07'),
+  cycleEntry('o2', 't7k9m', '2026-05-05', '2026-05-09'),
 ]
 
 export const sessions: Session[] = [

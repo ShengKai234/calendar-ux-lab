@@ -1,12 +1,11 @@
 import { t } from '../i18n/index.ts'
-import { previewLabel } from '../lib/privacy.ts'
+import { activeTrackers, previewName, updateTracker } from '../lib/trackers.ts'
 import { useStore } from '../state/store.tsx'
 import { Icon } from './Icon.tsx'
 
 /** Show or hide what the calendar draws. */
 export function Layers() {
   const { state, update } = useStore()
-  const { personal } = state
   return (
     <div className="layers">
       <fieldset>
@@ -30,13 +29,15 @@ export function Layers() {
           }} />
           <Icon name="wallet" size={16} /><span>{t.nav.expenses}</span>
         </label>
-        <label>
-          <input type="checkbox" checked={personal.showOnCalendar} onChange={(e) => {
-            const showOnCalendar = e.target.checked
-            update((s) => ({ personal: { ...s.personal, showOnCalendar } }))
-          }} />
-          <Icon name={personal.icon} size={16} /><span>{previewLabel(personal, t.cycle.neutralName)}</span>
-        </label>
+        {activeTrackers(state).map((tr) => (
+          <label key={tr.id}>
+            <input type="checkbox" checked={tr.privacy.showOnCalendar} onChange={(e) => {
+              const showOnCalendar = e.target.checked
+              update((s) => updateTracker(s, tr.id, {}, { showOnCalendar }))
+            }} />
+            <Icon name={tr.icon} size={16} /><span>{previewName(tr, t.cycle.neutralName)}</span>
+          </label>
+        ))}
       </fieldset>
     </div>
   )

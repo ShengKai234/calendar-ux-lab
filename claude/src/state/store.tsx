@@ -1,26 +1,18 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as mock from '../mock/data.ts'
-import type { IconName } from '../components/Icon.tsx'
-import { t } from '../i18n/index.ts'
 
-export interface PersonalSettings {
-  discreet: boolean; label: string; icon: IconName
-  showOnCalendar: boolean; lock: boolean; showEstimate: boolean
-}
 const initial = {
   subscriptions: mock.subscriptions,
   events: mock.events,
   expenses: mock.expenses,
   categories: mock.categories,
-  cycles: mock.cycles,
+  trackers: mock.trackers,
+  entries: mock.trackerEntries,
   sessions: mock.sessions,
   invites: mock.invites,
   hideAmounts: false,
   amountsOnCalendar: false,
   expensesVisible: true,
-  personal: {
-    discreet: true, label: t.cycle.neutralName, icon: 'leaf', showOnCalendar: true, lock: false, showEstimate: true,
-  } as PersonalSettings,
   loginNotice: '',
 }
 export type State = typeof initial

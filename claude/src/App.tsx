@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { t } from './i18n/index.ts'
-import { pageLabel, previewLabel } from './lib/privacy.ts'
+import { findTracker, tabTitle } from './lib/trackers.ts'
 import { useRoute } from './state/router.ts'
 import { useStore } from './state/store.tsx'
 import { Icon, type IconName } from './components/Icon.tsx'
@@ -16,15 +16,13 @@ import { Settings } from './screens/Settings.tsx'
 export function App() {
   const { state, reset, toast } = useStore()
   const route = useRoute()
-  const { personal } = state
-  // '#/personal' is deliberately neutral: the address stays in browser history.
+  // '#/personal' and '#/personal/<id>' are deliberately neutral: the address stays in browser history.
+  const open = route[0] === 'personal' ? findTracker(state, route[1]) : undefined
+  const personalTab = open ? tabTitle(open, t.cycle.neutralName) : t.trackers.home
   const pages: Record<string, { title: string; tab?: string; view: ReactNode }> = {
     calendar: { title: t.nav.calendar, view: <Calendar view={route[1]} date={route[2]} /> },
     expenses: { title: t.nav.expenses, view: <Expenses /> },
-    personal: {
-      title: pageLabel(personal, t.cycle.neutralName, t.cycle.explicitName),
-      tab: previewLabel(personal, t.cycle.neutralName), view: <Personal />,
-    },
+    personal: { title: t.trackers.home, tab: personalTab, view: <Personal id={route[1]} /> },
     subscriptions: { title: t.nav.subscriptions, view: <Subscriptions /> },
     devices: { title: t.nav.devices, view: <Devices /> },
     settings: { title: t.nav.settings, view: <Settings /> },
@@ -36,7 +34,7 @@ export function App() {
   useEffect(() => { window.scrollTo(0, 0) }, [key])
 
   const icons: Record<string, IconName> = {
-    calendar: 'calendar', expenses: 'wallet', personal: personal.icon,
+    calendar: 'calendar', expenses: 'wallet', personal: 'bookmark',
     subscriptions: 'link', devices: 'desktop', settings: 'settings',
   }
   const toastBox = <div className="toast-region" role="status">{toast && <span className="toast"><Icon name="check" size={18} />{toast}</span>}</div>
