@@ -35,3 +35,8 @@ export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
     </svg>
   )
 }
+
+/** A tracker's emoji, drawn with the system emoji font. No external assets. */
+export function Emoji({ value, size = 20 }: { value: string; size?: number }) {
+  return <span className="emoji" aria-hidden="true" style={{ fontSize: size, width: size * 1.2, height: size * 1.2 }}>{value}</span>
+}

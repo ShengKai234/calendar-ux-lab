@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { t } from './i18n/index.ts'
-import { findTracker, tabTitle } from './lib/trackers.ts'
+import { findTracker } from './lib/trackers.ts'
 import { useRoute } from './state/router.ts'
 import { useStore } from './state/store.tsx'
 import { Icon, type IconName } from './components/Icon.tsx'
@@ -18,7 +18,7 @@ export function App() {
   const route = useRoute()
   // '#/personal' and '#/personal/<id>' are deliberately neutral: the address stays in browser history.
   const open = route[0] === 'personal' ? findTracker(state, route[1]) : undefined
-  const personalTab = open ? tabTitle(open, t.cycle.neutralName) : t.trackers.home
+  const personalTab = open ? open.name : t.trackers.home
   const pages: Record<string, { title: string; tab?: string; view: ReactNode }> = {
     calendar: { title: t.nav.calendar, view: <Calendar view={route[1]} date={route[2]} /> },
     expenses: { title: t.nav.expenses, view: <Expenses /> },

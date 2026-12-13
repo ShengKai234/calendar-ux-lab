@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts'
-import { activeTrackers, previewName, updateTracker } from '../lib/trackers.ts'
+import { activeTrackers, updateTracker } from '../lib/trackers.ts'
 import { useStore } from '../state/store.tsx'
-import { Icon } from './Icon.tsx'
+import { Emoji, Icon } from './Icon.tsx'
 
 /** Show or hide what the calendar draws. */
 export function Layers() {
@@ -35,7 +35,7 @@ export function Layers() {
               const showOnCalendar = e.target.checked
               update((s) => updateTracker(s, tr.id, {}, { showOnCalendar }))
             }} />
-            <Icon name={tr.icon} size={16} /><span>{previewName(tr, t.cycle.neutralName)}</span>
+            <Emoji value={tr.icon} size={16} /><span>{tr.name}</span>
           </label>
         ))}
       </fieldset>

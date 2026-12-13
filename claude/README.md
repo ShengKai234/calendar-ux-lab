@@ -89,8 +89,8 @@ Good to know when it runs from a `file://` address:
 
 ## Privacy choices
 
-- Calendar cells, agenda rows, tooltips, screen-reader labels, browser tab titles and toasts never name cycle data. They show a neutral icon and name **even when the discreet label is off**.
-- The discreet label is on by default. The user picks the name and icon. If they type an explicit name themselves, it is shown as typed.
+- Calendar cells, agenda rows, tooltips, screen-reader labels, browser tab titles and toasts never name cycle data. They show only the tracker's own name and emoji.
+- The user picks a neutral name (suggested as "personal record 1", unique among all trackers) and an emoji (a random neutral default, or any single emoji they type). The app asks to keep the name discreet because it can be seen on screen.
 - The cycle screen can be hidden with one tap, or set to ask for the password or passkey on every visit (off by default).
 - **Remaining risk:** a neutral icon on several days in a row each month can still suggest what it means. The calendar mark can be turned off.
 - A private iCal URL is never stored in app state. Only the host is kept, and there is no "show URL" button.

@@ -67,16 +67,15 @@ export const expenses: Expense[] = ([
   ['2026-11-15', 800, '學習', '範例課程'], ['2026-11-06', 300, '日用品', ''], ['2026-11-03', 90, '交通', ''],
 ] as const).map(([d, a, c, n], i) => expense(d, a, c, n, i))
 
-const cyclePrivacy = { discreetLabel: '', showOnCalendar: true, reauthOnOpen: false }
 export const trackers: Tracker[] = [
-  { id: 't1a2b', kind: 'cycle', name: '經期', icon: 'leaf', privacy: cyclePrivacy, archived: false, showEstimate: true },
-  { id: 't7k9m', kind: 'cycle', name: '經期（舊）', icon: 'ring', privacy: { ...cyclePrivacy, showOnCalendar: false }, archived: true, showEstimate: true },
+  { id: 't1a2b', kind: 'cycle', name: '個人記錄 1', icon: '🌿', privacy: { showOnCalendar: true, reauthOnOpen: false }, archived: false, showEstimate: true },
+  { id: 't7k9m', kind: 'cycle', name: '個人記錄 2', icon: '🪐', privacy: { showOnCalendar: false, reauthOnOpen: false }, archived: true, showEstimate: true },
 ]
 const cycleEntry = (id: string, trackerId: string, start: string, end?: string, extra: { flow?: Flow; symptoms?: Symptom[] } = {}): CycleEntry =>
-  ({ id, trackerId, start, end, flow: extra.flow ?? 'medium', symptoms: extra.symptoms ?? [] })
+  ({ id, trackerId, start, end, flow: extra.flow, symptoms: extra.symptoms ?? [] })
 export const cycleEntries: CycleEntry[] = [
   cycleEntry('c1', 't1a2b', '2026-12-10', undefined, { flow: 'light' }),
-  cycleEntry('c2', 't1a2b', '2026-11-12', '2026-11-16'),
+  cycleEntry('c2', 't1a2b', '2026-11-12', '2026-11-16', { flow: 'medium' }),
   cycleEntry('c3', 't1a2b', '2026-10-14', '2026-10-18', { flow: 'heavy' }),
   cycleEntry('c4', 't1a2b', '2026-09-17', '2026-09-20', { symptoms: ['tired'] }),
   cycleEntry('c5', 't1a2b', '2026-08-20', '2026-08-24', { flow: 'light', symptoms: ['cramps', 'mood'] }),

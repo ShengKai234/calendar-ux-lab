@@ -3,23 +3,21 @@ import { t } from '../i18n/index.ts'
 import { cycleLengths, summarizeCycles } from '../lib/cycle.ts'
 import { daysBetween, parts } from '../lib/dates.ts'
 import {
-  FLOWS, SYMPTOMS, cycleRecords, deleteTracker, findTracker, pageName, previewName, renameTracker, saveCycleEntry, setArchived, updateTracker,
-  type CycleEntry, type Symptom, type Tracker, type TrackerIcon,
+  FLOWS, SYMPTOMS, cycleRecords, deleteTracker, findTracker, renameTracker, saveCycleEntry, setArchived, setIcon, updateTracker,
+  type CycleEntry, type Symptom, type Tracker,
 } from '../lib/trackers.ts'
 import { TODAY } from '../mock/data.ts'
 import { go } from '../state/router.ts'
 import { newId, useStore } from '../state/store.tsx'
 import { Assumptions, Confirm, Dialog, Field, ReauthForm, Switch } from '../components/ui.tsx'
-import { Icon } from '../components/Icon.tsx'
+import { Emoji, Icon } from '../components/Icon.tsx'
 import { TrackerHome } from './Trackers.tsx'
 
-const ICONS = ['leaf', 'star', 'bookmark', 'ring'] as const satisfies readonly TrackerIcon[]
 
 function RecordForm({ tracker, existing, onDone }: { tracker: Tracker; existing?: CycleEntry; onDone: () => void }) {
   const { state, update, notify } = useStore()
-  const [r, setR] = useState<CycleEntry>(existing ?? { id: newId(), trackerId: tracker.id, start: TODAY, flow: 'medium', symptoms: [] })
+  const [r, setR] = useState<CycleEntry>(existing ?? { id: newId(), trackerId: tracker.id, start: TODAY, symptoms: [] })
   const [error, setError] = useState<{ start?: string; end?: string }>({})
-  const legend = tracker.privacy.discreetLabel !== null ? t.cycle.level.discreet : t.cycle.level.explicit
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const entry: CycleEntry = { ...r, note: r.note?.trim() || undefined }
@@ -42,7 +40,8 @@ function RecordForm({ tracker, existing, onDone }: { tracker: Tracker; existing?
         <Field label={t.cycle.start} error={error.start}>{(a) => <input {...a} type="date" max={TODAY} value={r.start} onChange={(e) => setR({ ...r, start: e.target.value })} />}</Field>
         <Field label={t.cycle.end} help={t.cycle.endHelp} error={error.end}>{(a) => <input {...a} type="date" max={TODAY} value={r.end ?? ''} onChange={(e) => setR({ ...r, end: e.target.value || undefined })} />}</Field>
       </div>
-      <fieldset className="choices"><legend>{legend}</legend>
+      <fieldset className="choices"><legend>{t.cycle.level}</legend>
+        <label><input type="radio" name="flow" checked={r.flow === undefined} onChange={() => setR({ ...r, flow: undefined })} /><span>{t.cycle.noFlow}</span></label>
         {FLOWS.map((l) => <label key={l}><input type="radio" name="flow" checked={r.flow === l} onChange={() => setR({ ...r, flow: l })} /><span>{t.cycle.levels[l]}</span></label>)}
       </fieldset>
       <fieldset className="choices"><legend>{t.cycle.signs}</legend>
@@ -63,34 +62,38 @@ function RecordForm({ tracker, existing, onDone }: { tracker: Tracker; existing?
 }
 
 function Privacy({ tracker }: { tracker: Tracker }) {
-  const { update } = useStore()
+  const { state, update } = useStore()
   const p = tracker.privacy
-  const discreet = p.discreetLabel !== null
+  const [emoji, setEmoji] = useState(tracker.icon)
+  const [error, setError] = useState('')
   const set = (patch: Parameters<typeof updateTracker>[2], privacy?: Parameters<typeof updateTracker>[3]) =>
     update((s) => updateTracker(s, tracker.id, patch, privacy))
+  const change = (value: string) => {
+    setEmoji(value)
+    const r = setIcon(state, tracker.id, value)
+    if ('error' in r) { setError(r.error === 'empty' ? t.cycle.iconEmpty : t.cycle.iconInvalid); return }
+    setError('')
+    update(() => r.data)
+  }
   return (
     <section className="paper privacy">
       <h2>{t.cycle.privacy}</h2>
-      <Switch label={t.cycle.discreet} help={t.cycle.discreetHelp} checked={discreet} onChange={(on) => set({}, { discreetLabel: on ? '' : null })} />
-      {discreet && <Field label={t.cycle.label}>{(a) => <input {...a} maxLength={8} placeholder={t.cycle.neutralName} value={p.discreetLabel ?? ''} onChange={(e) => set({}, { discreetLabel: e.target.value })} />}</Field>}
-      <fieldset className="choices icons"><legend>{t.cycle.icon}</legend>
-        {ICONS.map((i) => <label key={i}><input type="radio" name="icon" aria-label={t.cycle.iconNames[i]} checked={tracker.icon === i} onChange={() => set({ icon: i })} /><span><Icon name={i} /></span></label>)}
-      </fieldset>
+      <Field label={t.cycle.icon} help={t.cycle.iconHelp} error={error}>{(a) => <input {...a} className="emoji-input" value={emoji} onChange={(e) => change(e.target.value)} />}</Field>
       <Switch label={t.cycle.showOnCalendar} help={t.cycle.showOnCalendarHelp} checked={p.showOnCalendar} onChange={(showOnCalendar) => set({}, { showOnCalendar })} />
       <Switch label={t.cycle.showEstimate} help={t.cycle.showEstimateHelp} checked={tracker.showEstimate} onChange={(showEstimate) => set({ showEstimate })} />
       <Switch label={t.cycle.lock} help={t.cycle.lockHelp} checked={p.reauthOnOpen} onChange={(reauthOnOpen) => set({}, { reauthOnOpen })} />
       <h3>{t.cycle.preview}</h3>
       <dl className="glimpse">
-        <div><dt>{t.cycle.previewCell}</dt><dd><span className="glimpse-cell"><b className="num">{parts(TODAY).d}</b>{p.showOnCalendar && !tracker.archived && <Icon name={tracker.icon} size={14} />}</span></dd></div>
+        <div><dt>{t.cycle.previewCell}</dt><dd><span className="glimpse-cell"><b className="num">{parts(TODAY).d}</b>{p.showOnCalendar && !tracker.archived && <Emoji value={tracker.icon} size={14} />}</span></dd></div>
         <div><dt>{t.cycle.previewMenu}</dt><dd><Icon name="bookmark" size={16} />{t.trackers.home}</dd></div>
-        <div><dt>{t.cycle.previewTab}</dt><dd>{previewName(tracker, t.cycle.neutralName)}</dd></div>
+        <div><dt>{t.cycle.previewTab}</dt><dd>{tracker.name}</dd></div>
       </dl>
     </section>
   )
 }
 
 function Manage({ tracker, count }: { tracker: Tracker; count: number }) {
-  const { update, notify } = useStore()
+  const { state, update, notify } = useStore()
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null)
   const [name, setName] = useState(tracker.name)
   const [error, setError] = useState('')
@@ -108,8 +111,9 @@ function Manage({ tracker, count }: { tracker: Tracker; count: number }) {
       {dialog === 'rename' && <Dialog title={t.trackers.renameTitle} onClose={() => setDialog(null)}>
         <form noValidate onSubmit={(e) => {
           e.preventDefault()
-          if (!name.trim()) { setError(t.trackers.nameError); return }
-          update((s) => renameTracker(s, tracker.id, name))
+          const r = renameTracker(state, tracker.id, name)
+          if ('error' in r) { setError(r.error === 'empty' ? t.trackers.nameError : t.trackers.nameDuplicate); return }
+          update(() => r.data)
           notify(t.trackers.renamed)
           setDialog(null)
         }}>
@@ -120,7 +124,7 @@ function Manage({ tracker, count }: { tracker: Tracker; count: number }) {
           </div>
         </form>
       </Dialog>}
-      {dialog === 'delete' && <Confirm title={t.trackers.deleteTitle(previewName(tracker, t.cycle.neutralName))} body={t.trackers.deleteBody(count)}
+      {dialog === 'delete' && <Confirm title={t.trackers.deleteTitle(tracker.name)} body={t.trackers.deleteBody(count)}
         action={t.common.delete} onClose={() => setDialog(null)} onConfirm={() => {
           update((s) => deleteTracker(s, tracker.id))
           notify(t.trackers.deleteDone)
@@ -136,7 +140,7 @@ function CycleDetail({ tracker }: { tracker: Tracker }) {
   // Locked again on every visit while the lock setting is on.
   const [shown, setShown] = useState(!p.reauthOnOpen)
   const [editing, setEditing] = useState<CycleEntry | 'new' | null>(null)
-  const title = pageName(tracker, t.cycle.neutralName)
+  const title = tracker.name
   const back = <p className="crumb"><a href="#/personal"><Icon name="left" size={16} />{t.trackers.back}</a></p>
 
   if (!shown) return (
@@ -162,7 +166,7 @@ function CycleDetail({ tracker }: { tracker: Tracker }) {
   const quick = () => {
     if (s.ongoing) update((st) => ({ cycleEntries: st.cycleEntries.map((e) => (e.id === s.latest.id ? { ...e, end: TODAY } : e)) }))
     else {
-      const r = saveCycleEntry(state, { id: newId(), trackerId: tracker.id, start: TODAY, flow: 'medium', symptoms: [] })
+      const r = saveCycleEntry(state, { id: newId(), trackerId: tracker.id, start: TODAY, symptoms: [] })
       if ('error' in r) { notify(t.cycle.errorOverlap); return }
       update(() => ({ cycleEntries: r.data.cycleEntries }))
     }

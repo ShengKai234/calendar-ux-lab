@@ -1,24 +1,25 @@
 import { useState } from 'react'
 import { t } from '../i18n/index.ts'
 import {
-  ENABLED_KINDS, activeTrackers, archivedTrackers, createTracker, newTrackerId, pageName, trackerRoute,
+  ENABLED_KINDS, activeTrackers, archivedTrackers, createTracker, newTrackerId, suggestName, trackerRoute, validateName,
   type Tracker, type TrackerKind,
 } from '../lib/trackers.ts'
 import { go } from '../state/router.ts'
 import { useStore } from '../state/store.tsx'
 import { Dialog, Field } from '../components/ui.tsx'
-import { Icon } from '../components/Icon.tsx'
+import { Emoji, Icon } from '../components/Icon.tsx'
 
 function CreateDialog({ onClose }: { onClose: () => void }) {
   const { state, update, notify } = useStore()
   const [kind, setKind] = useState<TrackerKind>('cycle')
-  const [name, setName] = useState(t.cycle.explicitName)
+  const [name, setName] = useState(() => suggestName(state.trackers, t.cycle.neutralName))
   const [error, setError] = useState('')
   return (
     <Dialog title={t.trackers.createTitle} onClose={onClose}>
       <form noValidate onSubmit={(e) => {
         e.preventDefault()
-        if (!name.trim()) { setError(t.trackers.nameError); return }
+        const problem = validateName(state.trackers, name)
+        if (problem) { setError(problem === 'empty' ? t.trackers.nameError : t.trackers.nameDuplicate); return }
         const id = newTrackerId(state.trackers.length + 1)
         update((s) => createTracker(s, { kind, name, id }))
         notify(t.trackers.created)
@@ -47,8 +48,8 @@ function Row({ tracker, count }: { tracker: Tracker; count: number }) {
   return (
     <li>
       <a href={trackerRoute(tracker.id)} className="tracker-row">
-        <Icon name={tracker.icon} size={22} />
-        <span className="tname">{pageName(tracker, t.cycle.neutralName)}</span>
+        <Emoji value={tracker.icon} size={22} />
+        <span className="tname">{tracker.name}</span>
         {tracker.archived && <span className="tag">{t.trackers.archivedTag}</span>}
         <span className="muted">{t.trackers.entries(count)}</span>
         <Icon name="right" size={16} />

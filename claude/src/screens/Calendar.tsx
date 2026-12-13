@@ -2,13 +2,13 @@ import { useMemo, useState, type CSSProperties } from 'react'
 import { t } from '../i18n/index.ts'
 import { addDays, isDate, minutesOf, monthGrid, monthKey, parts, shiftMonth, weekDays } from '../lib/dates.ts'
 import { isRecordedDay } from '../lib/cycle.ts'
-import { activeTrackers, cycleRecords, previewName, trackerRoute, type Tracker } from '../lib/trackers.ts'
+import { activeTrackers, cycleRecords, trackerRoute, type Tracker } from '../lib/trackers.ts'
 import { packColumns } from '../lib/layout.ts'
 import { NOW, TODAY, type CalEvent, type Color } from '../mock/data.ts'
 import { go, useIsMobile } from '../state/router.ts'
 import { useStore } from '../state/store.tsx'
 import { Dialog } from '../components/ui.tsx'
-import { Icon } from '../components/Icon.tsx'
+import { Emoji, Icon } from '../components/Icon.tsx'
 import { Layers } from '../components/Layers.tsx'
 import { Sheet, dayTone } from '../components/Sheet.tsx'
 
@@ -73,10 +73,10 @@ function Marks({ day, data, compact }: { day: string; data: DayData; compact?: b
       {data.expenses > 0 && <a href="#/expenses" aria-label={`${t.date.md(day)} ${spent}`} title={spent}>
         <Icon name="wallet" size={14} /><span>{compact ? (showAmount ? money : data.expenses) : spent}</span></a>}
       {data.personal.map((tr) => {
-        const label = previewName(tr, t.cycle.neutralName)
+        const label = tr.name
         return (
           <a key={tr.id} href={trackerRoute(tr.id)} aria-label={`${t.date.md(day)} ${label}`} title={label}>
-            <Icon name={tr.icon} size={14} />{!compact && <span>{label}</span>}</a>
+            <Emoji value={tr.icon} size={14} />{!compact && <span>{label}</span>}</a>
         )
       })}
     </div>
@@ -131,7 +131,7 @@ function MonthMobile({ date, dayData, onOpen }: ViewProps) {
           const data = dayData(day)
           const label = [fullDate(day), ...data.events.map((e) => e.title),
             data.expenses ? t.calendar.expenseCount(data.expenses) : '',
-            ...data.personal.map((tr) => previewName(tr, t.cycle.neutralName))].filter(Boolean).join(t.common.listSep)
+            ...data.personal.map((tr) => tr.name)].filter(Boolean).join(t.common.listSep)
           return (
             <button key={day} type="button" aria-label={label} aria-pressed={day === date} onClick={() => go(path('month', day))}
               className={`cell-m ${dayTone(day)}${monthKey(day) === monthKey(date) ? '' : ' out'}${day === TODAY ? ' today' : ''}`}>
@@ -139,7 +139,7 @@ function MonthMobile({ date, dayData, onOpen }: ViewProps) {
               <span className="dots">{data.events.slice(0, 3).map((e) => <i key={e.id} className={`dot c-${e.color}`} />)}</span>
               <span className="mini">
                 {data.expenses > 0 && <Icon name="wallet" size={11} />}
-                {data.personal.map((tr) => <Icon key={tr.id} name={tr.icon} size={11} />)}
+                {data.personal.map((tr) => <Emoji key={tr.id} value={tr.icon} size={11} />)}
               </span>
             </button>
           )

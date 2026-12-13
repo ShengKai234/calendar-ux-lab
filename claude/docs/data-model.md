@@ -15,9 +15,8 @@ Why: the things that must behave the same for every kind (privacy settings, arch
 | `id` | opaque, random-looking (for example `t1a2b`); appears in the address bar, so it never contains the kind |
 | `user_id` | owner |
 | `kind` | `cycle` today; decides which entries table the tracker uses |
-| `name` | the user's own name; shown only on the tracker's own page, and only when discreet mode is off |
-| `icon` | small fixed set |
-| `discreet_label` | null: discreet mode off; text: shown to others; blank text: neutral default name |
+| `name_enc` | a neutral name the user picks (suggested as "<neutral> <n>", lowest free number). Required, and unique per user among active and archived trackers (trimmed, case and space insensitive; uniqueness is checked in the app, because the stored value is encrypted). Shown everywhere: list, page title, tab, calendar |
+| `icon_enc` | one emoji, stored app-encrypted like the name, never in plaintext. New trackers get a random one from a curated neutral pool, avoiding emoji the user's other trackers use; the user can set any single emoji (exactly one grapheme cluster, validated in the app) |
 | `show_on_calendar` | draw a neutral mark on the calendar. **Default off** |
 | `reauth_on_open` | ask for password or passkey every time the tracker is opened. **Default off** |
 | `archived` | hidden from the active list and from the calendar; entries are kept |
@@ -31,7 +30,7 @@ Why: the things that must behave the same for every kind (privacy settings, arch
 | `tracker_id` | foreign key to `trackers`, `ON DELETE CASCADE` |
 | `start` | date, required |
 | `end` | date, optional; empty means ongoing. Check: `end >= start` |
-| `flow` | `light` / `medium` / `heavy` |
+| `flow` | optional: `light` / `medium` / `heavy` (shown as 少 / 中 / 多); null when not picked |
 | `symptoms` | subset of `tired`, `headache`, `cramps`, `mood` (array or join table) |
 | `note` | optional, short free text |
 
@@ -52,5 +51,5 @@ The cost of option B is this per-kind work, and that the calendar layer unions t
 
 - Deleting a tracker deletes all of its entries (the prototype's dialog says so).
 - Archiving keeps entries and removes the tracker from the calendar.
-- Routes are `#/personal` and `#/personal/<trackerId>`. Neither, nor the browser tab title, contains the kind or the real name.
-- Calendar cells, tooltips, tab titles and toasts use only the neutral or discreet name and the chosen icon.
+- Routes are `#/personal` and `#/personal/<trackerId>`. Neither contains the kind. The user is asked to keep the name neutral because it can be seen on screen; the app never shows the kind in names, routes or tab titles itself.
+- Calendar cells, tooltips, tab titles and toasts use only the tracker's name and emoji.
