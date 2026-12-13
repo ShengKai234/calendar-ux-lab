@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { t } from '../i18n/index.ts'
-import { cycleLengths, summarizeCycles } from '../lib/cycle.ts'
+import { cycleLengths, historyFigure, summarizeCycles } from '../lib/cycle.ts'
 import { daysBetween, parts } from '../lib/dates.ts'
 import {
   FLOWS, SYMPTOMS, cycleRecords, deleteTracker, findTracker, renameTracker, saveCycleEntry, setArchived, setIcon, updateTracker,
@@ -162,7 +162,7 @@ function CycleDetail({ tracker }: { tracker: Tracker }) {
   const lengths = new Map(cycleLengths(all).map((c) => [c.id, c.length]))
   const records = [...all].sort((a, b) => b.start.localeCompare(a.start))
   const recorded = (r: { start: string; end: string | null }) => daysBetween(r.start, r.end ?? TODAY) + 1
-  const longest = Math.max(1, ...records.map((r) => lengths.get(r.id) ?? daysBetween(r.start, TODAY) + 1))
+  const longest = Math.max(1, ...records.map((r) => historyFigure(r, lengths.get(r.id) ?? null, TODAY).days))
   const quick = () => {
     if (s.ongoing) update((st) => ({ cycleEntries: st.cycleEntries.map((e) => (e.id === s.latest.id ? { ...e, end: TODAY } : e)) }))
     else {
@@ -183,10 +183,15 @@ function CycleDetail({ tracker }: { tracker: Tracker }) {
         {tracker.archived && <p className="notice">{t.trackers.archivedNote}</p>}
         <section className="paper cycle-now">
           <div>
-            {s.currentDay ? <>
-              <p className="big">{t.cycle.day(s.currentDay)}</p>
-              <p className="muted">{s.ongoing && <strong className="ok">{t.cycle.ongoing}{t.common.comma}</strong>}{t.cycle.since(t.date.md(s.latest.start))}</p>
-            </> : <p className="empty">{t.cycle.empty}</p>}
+            {s.status === 'ongoing' && <>
+              <p className="big">{t.cycle.day(s.currentDay!)}</p>
+              <p className="muted"><strong className="ok">{t.cycle.ongoing}{t.common.comma}</strong>{t.cycle.since(t.date.md(s.latest.start))}</p>
+            </>}
+            {s.status === 'ended' && <>
+              <p className="big">{t.cycle.last}</p>
+              <p className="muted">{s.latest.end ? t.date.range(s.latest.start, s.latest.end) : ''}</p>
+            </>}
+            {s.status === 'empty' && <p className="empty">{t.cycle.empty}</p>}
           </div>
           <dl>
             <div><dt>{t.cycle.average}</dt><dd>{s.average ? t.cycle.days(s.average) : t.cycle.none}</dd></div>
@@ -204,12 +209,13 @@ function CycleDetail({ tracker }: { tracker: Tracker }) {
           <ul className="history">
             {records.map((r) => {
               const interval = lengths.get(r.id) ?? null
-              const total = interval ?? daysBetween(r.start, TODAY) + 1
+              const fig = historyFigure(r, interval, TODAY)
+              const total = fig.days
               return (
                 <li key={r.id}><button type="button" onClick={() => setEditing(state.cycleEntries.find((e) => e.id === r.id) ?? null)} aria-label={`${t.common.edit} ${t.date.md(r.start)}${t.common.listSep}${t.cycle.barLabel(recorded(r), interval)}`}>
                   <span className="when">{r.end ? t.date.range(r.start, r.end) : t.cycle.since(t.date.md(r.start))}</span>
                   <span className="span"><span style={{ width: `${(total / longest) * 100}%` }}><i style={{ width: `${(recorded(r) / total) * 100}%` }} /></span></span>
-                  <span className="figure">{interval ? t.cycle.days(interval) : t.cycle.current}</span>
+                  <span className="figure">{fig.kind === 'current' ? t.cycle.current : t.cycle.days(fig.days)}</span>
                   <Icon name="edit" size={16} />
                 </button></li>
               )

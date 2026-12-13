@@ -118,7 +118,7 @@ export const zhTW = {
   },
   cycle: {
     neutralName: '個人記錄',
-    day: (n: number) => `第 ${n} 天`, ongoing: '進行中', since: (s: string) => `${s} 開始`,
+    day: (n: number) => `第 ${n} 天`, ongoing: '進行中', last: '上一筆記錄', since: (s: string) => `${s} 開始`,
     startToday: '記錄今天開始', endToday: '記錄今天結束', add: '補記', saved: '已儲存', deleted: '已刪除',
     average: '平均間隔', days: (n: number) => `${n} 天`, estimate: '下次大約', none: '資料不足',
     estimateNote: '僅供參考，不能用於避孕或醫療判斷',

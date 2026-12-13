@@ -18,11 +18,14 @@ export function cycleLengths(records: CycleRecord[]) {
 export function summarizeCycles(records: CycleRecord[], today: string) {
   const latest = newestFirst(records)[0]
   const lengths = cycleLengths(records).map((c) => c.length)
+  const ongoing = !!latest && !latest.end
   const average = lengths.length ? Math.round(lengths.reduce((a, b) => a + b, 0) / lengths.length) : null
   return {
     latest,
-    ongoing: !!latest && !latest.end,
-    currentDay: latest ? daysBetween(latest.start, today) + 1 : null,
+    ongoing,
+    // Only an entry with an empty end date is "ongoing"; an ended one has no current day.
+    status: (!latest ? 'empty' : ongoing ? 'ongoing' : 'ended') as 'empty' | 'ongoing' | 'ended',
+    currentDay: latest && ongoing ? daysBetween(latest.start, today) + 1 : null,
     average,
     estimate:
       latest && average
@@ -33,3 +36,13 @@ export function summarizeCycles(records: CycleRecord[], today: string) {
 
 export const isRecordedDay = (records: CycleRecord[], day: string, today: string) =>
   records.some((r) => day >= r.start && day <= (r.end ?? today))
+
+/**
+ * Right-hand figure of a history row: the interval to the next start when there is one, "current" only for an
+ * entry whose end is empty, otherwise the number of days it was recorded.
+ */
+export function historyFigure(r: CycleRecord, interval: number | null, today: string) {
+  if (interval) return { kind: 'interval' as const, days: interval }
+  if (!r.end) return { kind: 'current' as const, days: daysBetween(r.start, today) + 1 }
+  return { kind: 'recorded' as const, days: daysBetween(r.start, r.end) + 1 }
+}

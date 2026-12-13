@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { addDays, monthGrid, weekDays, shiftMonth, daysBetween } from '../src/lib/dates.ts'
 import { checkIcalUrl, maskIcalUrl } from '../src/lib/ical.ts'
-import { cycleLengths, summarizeCycles, isRecordedDay } from '../src/lib/cycle.ts'
+import { cycleLengths, summarizeCycles, isRecordedDay, historyFigure } from '../src/lib/cycle.ts'
 import { packColumns } from '../src/lib/layout.ts'
 import { previewLabel } from '../src/lib/privacy.ts'
 import { zhTW } from '../src/i18n/zh-TW.ts'
@@ -56,6 +56,30 @@ test('cycle: an open record marks days up to today only', () => {
   assert.equal(isRecordedDay(records, '2026-12-13', '2026-12-13'), true)
   assert.equal(isRecordedDay(records, '2026-12-14', '2026-12-13'), false)
   assert.equal(isRecordedDay(records, '2026-11-17', '2026-12-13'), false)
+})
+
+test('cycle: an ended entry is not ongoing in the header or in the history row', () => {
+  const ended = [{ id: 'x', start: '2026-12-02', end: '2026-12-04' }]
+  const h = summarizeCycles(ended, '2026-12-13')
+  assert.equal(h.status, 'ended')
+  assert.equal(h.ongoing, false)
+  assert.equal(h.currentDay, null, 'no "day N" for an ended entry')
+  assert.equal(historyFigure(ended[0], null, '2026-12-13').kind, 'recorded', 'no "current" label')
+  assert.equal(historyFigure(ended[0], null, '2026-12-13').days, 3)
+})
+
+test('cycle: an entry with an empty end is still ongoing in both places', () => {
+  const open = [{ id: 'x', start: '2026-12-02', end: null }]
+  const h = summarizeCycles(open, '2026-12-13')
+  assert.equal(h.status, 'ongoing')
+  assert.equal(h.ongoing, true)
+  assert.equal(h.currentDay, 12)
+  assert.deepEqual(historyFigure(open[0], null, '2026-12-13'), { kind: 'current', days: 12 })
+  assert.equal(summarizeCycles([], '2026-12-13').status, 'empty')
+})
+
+test('cycle: a history row with a next start shows the interval, ended or not', () => {
+  assert.deepEqual(historyFigure({ id: 'a', start: '2026-11-12', end: '2026-11-16' }, 28, '2026-12-13'), { kind: 'interval', days: 28 })
 })
 
 test('layout: overlapping events get separate columns', () => {
