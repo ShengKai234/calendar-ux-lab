@@ -1,0 +1,8 @@
+node_modules/
+dist/
+static/
+_site/
+.tmp/
+.env
+.env.*
+*.local
