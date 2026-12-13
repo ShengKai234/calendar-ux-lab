@@ -50,7 +50,7 @@ Good to know when it runs from a `file://` address:
 
 ## Personal records as trackers
 
-`#/personal` lists several trackers, each with its own name, icon and privacy settings, and an archived section. Only the cycle kind can be created now; medication and fitness are shown as "coming soon". Each tracker can be renamed, archived or deleted (deleting also deletes its entries, and the dialog says so). The data model and the shared-versus-separate tables discussion are in [docs/data-model.md](./docs/data-model.md).
+`#/personal` lists several trackers, each with its own name, icon and privacy settings, and an archived section. Only the cycle kind is offered. Several trackers of the same kind are allowed, each with its own entries, estimate and calendar mark (new ones start with the calendar mark and re-authentication off). Each tracker can be renamed, archived or deleted (deleting also deletes its entries, and the dialog says so). The data model and the shared-versus-separate tables discussion are in [docs/data-model.md](./docs/data-model.md).
 
 ## Design choices
 

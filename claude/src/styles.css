@@ -328,7 +328,6 @@ summary { cursor: pointer; padding: 6px 0; }
 .tracker-row:hover { background: #f4f8f5; }
 .tracker-row .tname { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .tag { font-size: 13px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); }
-.kinds label.disabled { opacity: .6; cursor: not-allowed; } .kinds small { display: block; font-size: 13px; color: var(--muted); }
 .crumb { margin: 0 0 8px; } .crumb a { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); text-decoration: none; min-height: 32px; } .crumb a:hover { text-decoration: underline; }
 .notice { margin: 12px 0 0; padding: 10px 12px; border: 1px dashed var(--line); background: var(--sheet); border-radius: 6px; }
 .actions.wrap { flex-wrap: wrap; }

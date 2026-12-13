@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { t } from '../i18n/index.ts'
-import { cycleLengths, summarizeCycles, type CycleRecord } from '../lib/cycle.ts'
+import { cycleLengths, summarizeCycles } from '../lib/cycle.ts'
 import { daysBetween, parts } from '../lib/dates.ts'
 import {
-  cycleRecords, deleteTracker, entryFromRecord, findTracker, pageName, previewName, renameTracker, setArchived, updateTracker,
-  type Tracker, type TrackerIcon,
+  FLOWS, SYMPTOMS, cycleRecords, deleteTracker, findTracker, pageName, previewName, renameTracker, saveCycleEntry, setArchived, updateTracker,
+  type CycleEntry, type Symptom, type Tracker, type TrackerIcon,
 } from '../lib/trackers.ts'
 import { TODAY } from '../mock/data.ts'
 import { go } from '../state/router.ts'
@@ -14,54 +14,44 @@ import { Icon } from '../components/Icon.tsx'
 import { TrackerHome } from './Trackers.tsx'
 
 const ICONS = ['leaf', 'star', 'bookmark', 'ring'] as const satisfies readonly TrackerIcon[]
-const LEVELS = ['light', 'medium', 'heavy'] as const
 
-function RecordForm({ tracker, existing, onDone }: { tracker: Tracker; existing?: CycleRecord; onDone: () => void }) {
+function RecordForm({ tracker, existing, onDone }: { tracker: Tracker; existing?: CycleEntry; onDone: () => void }) {
   const { state, update, notify } = useStore()
-  const [r, setR] = useState<CycleRecord>(existing ?? { id: '', start: TODAY, end: null })
+  const [r, setR] = useState<CycleEntry>(existing ?? { id: newId(), trackerId: tracker.id, start: TODAY, flow: 'medium', symptoms: [] })
   const [error, setError] = useState<{ start?: string; end?: string }>({})
-  const records = cycleRecords(state, tracker.id)
-  const name = tracker.privacy.discreetLabel !== null ? t.cycle.level.discreet : t.cycle.level.explicit
+  const legend = tracker.privacy.discreetLabel !== null ? t.cycle.level.discreet : t.cycle.level.explicit
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    const end = r.end ?? TODAY
-    const clash = records.some((x) => x.id !== r.id && r.start <= (x.end ?? TODAY) && end >= x.start)
-    const err: typeof error = !r.start ? { start: t.cycle.errorDate }
-      : r.start > TODAY ? { start: t.cycle.errorFuture }
-        : r.end && r.end < r.start ? { end: t.cycle.errorOrder }
-          : r.end && r.end > TODAY ? { end: t.cycle.errorFuture }
-            : clash ? { start: t.cycle.errorOverlap } : {}
-    setError(err)
-    if (err.start || err.end) return
-    const entry = entryFromRecord(tracker, { ...r, id: existing ? r.id : newId() })
-    if (!entry) return
-    update((s) => ({ entries: existing ? s.entries.map((x) => (x.id === entry.id ? entry : x)) : [...s.entries, entry] }))
+    const entry: CycleEntry = { ...r, note: r.note?.trim() || undefined }
+    const pre: typeof error = !entry.start ? { start: t.cycle.errorDate }
+      : entry.start > TODAY ? { start: t.cycle.errorFuture }
+        : entry.end && entry.end < entry.start ? { end: t.cycle.errorOrder }
+          : entry.end && entry.end > TODAY ? { end: t.cycle.errorFuture } : {}
+    const saved = pre.start || pre.end ? null : saveCycleEntry(state, entry)
+    setError(saved && 'error' in saved ? { start: t.cycle.errorOverlap } : pre)
+    if (!saved || !('data' in saved)) return
+    update(() => ({ cycleEntries: saved.data.cycleEntries }))
     notify(t.cycle.saved)
     onDone()
   }
-  const toggleSign = (sign: string) => {
-    const signs = r.signs ?? []
-    setR({ ...r, signs: signs.includes(sign) ? signs.filter((x) => x !== sign) : [...signs, sign] })
-  }
+  const toggleSymptom = (s: Symptom) =>
+    setR({ ...r, symptoms: r.symptoms.includes(s) ? r.symptoms.filter((x) => x !== s) : [...r.symptoms, s] })
   return (
     <form onSubmit={submit} noValidate>
       <div className="two">
         <Field label={t.cycle.start} error={error.start}>{(a) => <input {...a} type="date" max={TODAY} value={r.start} onChange={(e) => setR({ ...r, start: e.target.value })} />}</Field>
-        <Field label={t.cycle.end} help={t.cycle.endHelp} error={error.end}>{(a) => <input {...a} type="date" max={TODAY} value={r.end ?? ''} onChange={(e) => setR({ ...r, end: e.target.value || null })} />}</Field>
+        <Field label={t.cycle.end} help={t.cycle.endHelp} error={error.end}>{(a) => <input {...a} type="date" max={TODAY} value={r.end ?? ''} onChange={(e) => setR({ ...r, end: e.target.value || undefined })} />}</Field>
       </div>
-      <details className="more-fields">
-        <summary>{t.cycle.details} <span className="muted">{t.common.optional}</span></summary>
-        <fieldset className="choices"><legend>{name}</legend>
-          {LEVELS.map((l) => <label key={l}><input type="checkbox" checked={r.level === l} onChange={() => setR({ ...r, level: r.level === l ? undefined : l })} /><span>{t.cycle.levels[l]}</span></label>)}
-        </fieldset>
-        <fieldset className="choices"><legend>{t.cycle.signs}</legend>
-          {t.cycle.signOptions.map((s) => <label key={s}><input type="checkbox" checked={!!r.signs?.includes(s)} onChange={() => toggleSign(s)} /><span>{s}</span></label>)}
-        </fieldset>
-        <Field label={t.cycle.note}>{(a) => <input {...a} maxLength={100} value={r.note ?? ''} onChange={(e) => setR({ ...r, note: e.target.value })} />}</Field>
-      </details>
+      <fieldset className="choices"><legend>{legend}</legend>
+        {FLOWS.map((l) => <label key={l}><input type="radio" name="flow" checked={r.flow === l} onChange={() => setR({ ...r, flow: l })} /><span>{t.cycle.levels[l]}</span></label>)}
+      </fieldset>
+      <fieldset className="choices"><legend>{t.cycle.signs}</legend>
+        {SYMPTOMS.map((s) => <label key={s}><input type="checkbox" checked={r.symptoms.includes(s)} onChange={() => toggleSymptom(s)} /><span>{t.cycle.symptoms[s]}</span></label>)}
+      </fieldset>
+      <Field label={t.cycle.note}>{(a) => <input {...a} maxLength={100} value={r.note ?? ''} onChange={(e) => setR({ ...r, note: e.target.value })} />}</Field>
       <div className="actions">
         {existing && <button type="button" className="btn danger-text push" onClick={() => {
-          update((s) => ({ entries: s.entries.filter((x) => x.id !== existing.id) }))
+          update((s) => ({ cycleEntries: s.cycleEntries.filter((x) => x.id !== existing.id) }))
           notify(t.cycle.deleted)
           onDone()
         }}>{t.common.delete}</button>}
@@ -145,7 +135,7 @@ function CycleDetail({ tracker }: { tracker: Tracker }) {
   const p = tracker.privacy
   // Locked again on every visit while the lock setting is on.
   const [shown, setShown] = useState(!p.reauthOnOpen)
-  const [editing, setEditing] = useState<CycleRecord | 'new' | null>(null)
+  const [editing, setEditing] = useState<CycleEntry | 'new' | null>(null)
   const title = pageName(tracker, t.cycle.neutralName)
   const back = <p className="crumb"><a href="#/personal"><Icon name="left" size={16} />{t.trackers.back}</a></p>
 
@@ -167,13 +157,14 @@ function CycleDetail({ tracker }: { tracker: Tracker }) {
   const s = summarizeCycles(all, TODAY)
   const lengths = new Map(cycleLengths(all).map((c) => [c.id, c.length]))
   const records = [...all].sort((a, b) => b.start.localeCompare(a.start))
-  const recorded = (r: CycleRecord) => daysBetween(r.start, r.end ?? TODAY) + 1
+  const recorded = (r: { start: string; end: string | null }) => daysBetween(r.start, r.end ?? TODAY) + 1
   const longest = Math.max(1, ...records.map((r) => lengths.get(r.id) ?? daysBetween(r.start, TODAY) + 1))
   const quick = () => {
-    if (s.ongoing) update((st) => ({ entries: st.entries.map((e) => (e.id === s.latest.id ? { ...e, end: TODAY } : e)) }))
+    if (s.ongoing) update((st) => ({ cycleEntries: st.cycleEntries.map((e) => (e.id === s.latest.id ? { ...e, end: TODAY } : e)) }))
     else {
-      const entry = entryFromRecord(tracker, { id: newId(), start: TODAY, end: null })
-      if (entry) update((st) => ({ entries: [...st.entries, entry] }))
+      const r = saveCycleEntry(state, { id: newId(), trackerId: tracker.id, start: TODAY, flow: 'medium', symptoms: [] })
+      if ('error' in r) { notify(t.cycle.errorOverlap); return }
+      update(() => ({ cycleEntries: r.data.cycleEntries }))
     }
     notify(t.cycle.saved)
   }
@@ -211,7 +202,7 @@ function CycleDetail({ tracker }: { tracker: Tracker }) {
               const interval = lengths.get(r.id) ?? null
               const total = interval ?? daysBetween(r.start, TODAY) + 1
               return (
-                <li key={r.id}><button type="button" onClick={() => setEditing(r)} aria-label={`${t.common.edit} ${t.date.md(r.start)}${t.common.listSep}${t.cycle.barLabel(recorded(r), interval)}`}>
+                <li key={r.id}><button type="button" onClick={() => setEditing(state.cycleEntries.find((e) => e.id === r.id) ?? null)} aria-label={`${t.common.edit} ${t.date.md(r.start)}${t.common.listSep}${t.cycle.barLabel(recorded(r), interval)}`}>
                   <span className="when">{r.end ? t.date.range(r.start, r.end) : t.cycle.since(t.date.md(r.start))}</span>
                   <span className="span"><span style={{ width: `${(total / longest) * 100}%` }}><i style={{ width: `${(recorded(r) / total) * 100}%` }} /></span></span>
                   <span className="figure">{interval ? t.cycle.days(interval) : t.cycle.current}</span>

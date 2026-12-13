@@ -7,7 +7,7 @@ const initial = {
   expenses: mock.expenses,
   categories: mock.categories,
   trackers: mock.trackers,
-  entries: mock.trackerEntries,
+  cycleEntries: mock.cycleEntries,
   sessions: mock.sessions,
   invites: mock.invites,
   hideAmounts: false,

@@ -1,5 +1,5 @@
 // Invented sample data only. Nothing here describes a real person, event or expense.
-import type { Tracker, TrackerEntry } from '../lib/trackers.ts'
+import type { CycleEntry, Flow, Symptom, Tracker } from '../lib/trackers.ts'
 
 export const TODAY = '2026-12-13'
 export const NOW = '2026-12-13T15:20'
@@ -72,14 +72,14 @@ export const trackers: Tracker[] = [
   { id: 't1a2b', kind: 'cycle', name: '經期', icon: 'leaf', privacy: cyclePrivacy, archived: false, showEstimate: true },
   { id: 't7k9m', kind: 'cycle', name: '經期（舊）', icon: 'ring', privacy: { ...cyclePrivacy, showOnCalendar: false }, archived: true, showEstimate: true },
 ]
-const cycleEntry = (id: string, trackerId: string, start: string, end?: string, extra: { level?: 'light' | 'medium' | 'heavy'; signs?: string[] } = {}): TrackerEntry =>
-  ({ id, trackerId, start, end, payload: { kind: 'cycle', level: extra.level, signs: extra.signs ?? [] } })
-export const trackerEntries: TrackerEntry[] = [
-  cycleEntry('c1', 't1a2b', '2026-12-10'),
-  cycleEntry('c2', 't1a2b', '2026-11-12', '2026-11-16', { level: 'medium' }),
-  cycleEntry('c3', 't1a2b', '2026-10-14', '2026-10-18'),
-  cycleEntry('c4', 't1a2b', '2026-09-17', '2026-09-20', { signs: ['疲倦'] }),
-  cycleEntry('c5', 't1a2b', '2026-08-20', '2026-08-24'),
+const cycleEntry = (id: string, trackerId: string, start: string, end?: string, extra: { flow?: Flow; symptoms?: Symptom[] } = {}): CycleEntry =>
+  ({ id, trackerId, start, end, flow: extra.flow ?? 'medium', symptoms: extra.symptoms ?? [] })
+export const cycleEntries: CycleEntry[] = [
+  cycleEntry('c1', 't1a2b', '2026-12-10', undefined, { flow: 'light' }),
+  cycleEntry('c2', 't1a2b', '2026-11-12', '2026-11-16'),
+  cycleEntry('c3', 't1a2b', '2026-10-14', '2026-10-18', { flow: 'heavy' }),
+  cycleEntry('c4', 't1a2b', '2026-09-17', '2026-09-20', { symptoms: ['tired'] }),
+  cycleEntry('c5', 't1a2b', '2026-08-20', '2026-08-24', { flow: 'light', symptoms: ['cramps', 'mood'] }),
   cycleEntry('o1', 't7k9m', '2026-06-03', '2026-06-07'),
   cycleEntry('o2', 't7k9m', '2026-05-05', '2026-05-09'),
 ]

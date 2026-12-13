@@ -4,9 +4,6 @@ export interface CycleRecord {
   id: string
   start: string
   end: string | null
-  level?: 'light' | 'medium' | 'heavy'
-  signs?: string[]
-  note?: string
 }
 
 const newestFirst = (records: CycleRecord[]) => [...records].sort((a, b) => b.start.localeCompare(a.start))

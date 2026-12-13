@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { t } from '../i18n/index.ts'
 import {
-  ALL_KINDS, ENABLED_KINDS, activeTrackers, archivedTrackers, createTracker, newTrackerId, pageName, trackerRoute,
+  ENABLED_KINDS, activeTrackers, archivedTrackers, createTracker, newTrackerId, pageName, trackerRoute,
   type Tracker, type TrackerKind,
 } from '../lib/trackers.ts'
 import { go } from '../state/router.ts'
@@ -26,15 +26,12 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
         go(`personal/${id}`)
       }}>
         <fieldset className="choices kinds"><legend>{t.trackers.kind}</legend>
-          {ALL_KINDS.map((k) => {
-            const on = (ENABLED_KINDS as readonly string[]).includes(k)
-            return (
-              <label key={k} className={on ? '' : 'disabled'}>
-                <input type="radio" name="kind" value={k} disabled={!on} aria-disabled={!on} checked={on && kind === k} onChange={() => setKind(k)} />
-                <span>{t.trackers.kinds[k]}{!on && <small>{t.trackers.comingSoon}</small>}</span>
-              </label>
-            )
-          })}
+          {ENABLED_KINDS.map((k) => (
+            <label key={k}>
+              <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} />
+              <span>{t.trackers.kinds[k]}</span>
+            </label>
+          ))}
         </fieldset>
         <Field label={t.trackers.name} help={t.trackers.nameHelp} error={error}>{(a) => <input {...a} maxLength={20} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
         <div className="actions">
@@ -63,7 +60,7 @@ function Row({ tracker, count }: { tracker: Tracker; count: number }) {
 export function TrackerHome({ missing }: { missing?: boolean }) {
   const { state } = useStore()
   const [creating, setCreating] = useState(false)
-  const count = (id: string) => state.entries.filter((e) => e.trackerId === id).length
+  const count = (id: string) => state.cycleEntries.filter((e) => e.trackerId === id).length
   const active = activeTrackers(state)
   const archived = archivedTrackers(state)
   return (
