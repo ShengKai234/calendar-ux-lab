@@ -34,7 +34,7 @@ export function App() {
   useEffect(() => { window.scrollTo(0, 0) }, [key])
 
   const icons: Record<string, IconName> = {
-    calendar: 'calendar', expenses: 'wallet', personal: 'bookmark',
+    calendar: 'calendar', expenses: 'receipt', personal: 'bookmark',
     subscriptions: 'link', devices: 'desktop', settings: 'settings',
   }
   const toastBox = <div className="toast-region" role="status">{toast && <span className="toast"><Icon name="check" size={18} />{toast}</span>}</div>

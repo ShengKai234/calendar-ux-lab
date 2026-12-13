@@ -71,7 +71,7 @@ function Marks({ day, data, compact }: { day: string; data: DayData; compact?: b
   return (
     <div className={compact ? 'marks compact' : 'marks'}>
       {data.expenses > 0 && <a href="#/expenses" aria-label={`${t.date.md(day)} ${spent}`} title={spent}>
-        <Icon name="wallet" size={14} /><span>{compact ? (showAmount ? money : data.expenses) : spent}</span></a>}
+        <Icon name="receipt" size={14} /><span>{compact ? (showAmount ? money : data.expenses) : spent}</span></a>}
       {data.personal.map((tr) => {
         const label = tr.name
         return (
@@ -138,7 +138,7 @@ function MonthMobile({ date, dayData, onOpen }: ViewProps) {
               <span className="num">{parts(day).d}</span>
               <span className="dots">{data.events.slice(0, 3).map((e) => <i key={e.id} className={`dot c-${e.color}`} />)}</span>
               <span className="mini">
-                {data.expenses > 0 && <Icon name="wallet" size={11} />}
+                {data.expenses > 0 && <Icon name="receipt" size={11} />}
                 {data.personal.map((tr) => <Emoji key={tr.id} value={tr.icon} size={11} />)}
               </span>
             </button>

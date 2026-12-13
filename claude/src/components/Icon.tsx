@@ -1,6 +1,6 @@
 const paths = {
   calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
-  wallet: 'M4 7h15v12H4zM4 7l11-3v3M15 13h4',
+  receipt: 'M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21zM9 8h6M9 12h6',
   link: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',
   desktop: 'M3 5h18v11H3zM9 20h6M12 16v4',
   phone: 'M7 3h10v18H7zM11 18h2',

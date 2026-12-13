@@ -114,3 +114,11 @@ test('source rules: no CJK text outside i18n/mock, no unsafe HTML, no network AP
     assert.doesNotMatch(code, /dangerouslySetInnerHTML|\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|localStorage/, f)
   }
 })
+
+test('icons: expense icon is the receipt, wallet is gone', () => {
+  const icon = readFileSync('src/components/Icon.tsx', 'utf8')
+  assert.match(icon, /^ {2}receipt: 'M6 3h12v18l-2-1\.5-2 1\.5-2-1\.5-2 1\.5-2-1\.5L6 21zM9 8h6M9 12h6',$/m)
+  for (const f of files('src').filter((f) => /\.tsx?$/.test(f))) {
+    assert.doesNotMatch(readFileSync(f, 'utf8'), /wallet/, f)
+  }
+})

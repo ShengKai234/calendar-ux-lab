@@ -27,7 +27,7 @@ export function Layers() {
             const expensesVisible = e.target.checked
             update(() => ({ expensesVisible }))
           }} />
-          <Icon name="wallet" size={16} /><span>{t.nav.expenses}</span>
+          <Icon name="receipt" size={16} /><span>{t.nav.expenses}</span>
         </label>
         {activeTrackers(state).map((tr) => (
           <label key={tr.id}>
